@@ -106,150 +106,98 @@ namespace NXTN {
 		shader->Unbind();
 	}
 
+	bool Material::SetParameter(const std::string& name, ShaderVariableType type, MaterialParamVal value, bool reportFailure)
+	{
+		std::unordered_map<std::string, MaterialParam>::iterator entry = m_Parameters.find(name);
+		if (entry == m_Parameters.end())
+		{
+			if (reportFailure)
+				Log::Warning("Uniform name %s not found in material.", name.c_str());
+			return false;
+		}
+		if (entry->second.type != type)
+		{
+			if (reportFailure)
+				Log::Warning("Uniform %s type mismatch.", name.c_str());
+			return false;
+		}
+		if (ShaderManager::Get(m_ShaderHandle) == nullptr)
+		{
+			if (reportFailure)
+				Log::Warning("Material shader is invalid.");
+			return false;
+		}
+		entry->second.value = std::move(value);
+		return true;
+	}
+
+	bool Material::TrySetUniformInt(const std::string& name, int i)
+	{
+		return SetParameter(name, ShaderVariableType::Int, i, false);
+	}
+
+	bool Material::TrySetUniformUInt(const std::string& name, unsigned int i)
+	{
+		return SetParameter(name, ShaderVariableType::UInt, i, false);
+	}
+
+	bool Material::TrySetUniformFloat(const std::string& name, float f)
+	{
+		return SetParameter(name, ShaderVariableType::Float, f, false);
+	}
+
+	bool Material::TrySetUniformFloat3(const std::string& name, const vec3& f3)
+	{
+		return SetParameter(name, ShaderVariableType::Float3, f3, false);
+	}
+
+	bool Material::TrySetUniformFloat4(const std::string& name, const vec4& f4)
+	{
+		return SetParameter(name, ShaderVariableType::Float4, f4, false);
+	}
+
+	bool Material::TrySetUniformMat4(const std::string& name, const mat4& m)
+	{
+		return SetParameter(name, ShaderVariableType::Mat4, m, false);
+	}
+
+	bool Material::TrySetUniformTex2D(const std::string& name, Handle<Texture2D> texHandle)
+	{
+		return SetParameter(name, ShaderVariableType::Tex2D, texHandle, false);
+	}
+
 	void Material::SetUniformInt(const std::string& name, int i)
 	{
-		if (m_Parameters.find(name) == m_Parameters.end())
-		{
-			Log::Warning("Uniform name %s not found in material.", name.c_str());
-			return;
-		}
-		if (m_Parameters[name].type != ShaderVariableType::Int)
-		{
-			Log::Warning("Uniform %s type mismatch.", name.c_str());
-			return;
-		}
-		Shader* shader = ShaderManager::Get(m_ShaderHandle);
-		if (!shader)
-		{
-			Log::Warning("Material shader is invalid.");
-			return;
-		}
-		m_Parameters[name] = { ShaderVariableType::Int, i };
+		SetParameter(name, ShaderVariableType::Int, i, true);
 	}
 
 	void Material::SetUniformUInt(const std::string& name, unsigned int i)
 	{
-		if (m_Parameters.find(name) == m_Parameters.end())
-		{
-			Log::Warning("Uniform name %s not found in material.", name.c_str());
-			return;
-		}
-		if (m_Parameters[name].type != ShaderVariableType::UInt)
-		{
-			Log::Warning("Uniform %s type mismatch.", name.c_str());
-			return;
-		}
-		Shader* shader = ShaderManager::Get(m_ShaderHandle);
-		if (!shader)
-		{
-			Log::Warning("Material shader is invalid.");
-			return;
-		}
-		m_Parameters[name] = { ShaderVariableType::UInt, i };
+		SetParameter(name, ShaderVariableType::UInt, i, true);
 	}
 
 	void Material::SetUniformFloat(const std::string& name, float f)
 	{
-		if (m_Parameters.find(name) == m_Parameters.end())
-		{
-			Log::Warning("Uniform name %s not found in material.", name.c_str());
-			return;
-		}
-		if (m_Parameters[name].type != ShaderVariableType::Float)
-		{
-			Log::Warning("Uniform %s type mismatch.", name.c_str());
-			return;
-		}
-		Shader* shader = ShaderManager::Get(m_ShaderHandle);
-		if (!shader)
-		{
-			Log::Warning("Material shader is invalid.");
-			return;
-		}
-		m_Parameters[name] = { ShaderVariableType::Float, f };
+		SetParameter(name, ShaderVariableType::Float, f, true);
 	}
 
 	void Material::SetUniformFloat3(const std::string& name, const vec3& f3)
 	{
-		if (m_Parameters.find(name) == m_Parameters.end())
-		{
-			Log::Warning("Uniform name %s not found in material.", name.c_str());
-			return;
-		}
-		if (m_Parameters[name].type != ShaderVariableType::Float3)
-		{
-			Log::Warning("Uniform %s type mismatch.", name.c_str());
-			return;
-		}
-		Shader* shader = ShaderManager::Get(m_ShaderHandle);
-		if (!shader)
-		{
-			Log::Warning("Material shader is invalid.");
-			return;
-		}
-		m_Parameters[name] = { ShaderVariableType::Float3, f3 };
+		SetParameter(name, ShaderVariableType::Float3, f3, true);
 	}
 
 	void Material::SetUniformFloat4(const std::string& name, const vec4& f4)
 	{
-		if (m_Parameters.find(name) == m_Parameters.end())
-		{
-			Log::Warning("Uniform name %s not found in material.", name.c_str());
-			return;
-		}
-		if (m_Parameters[name].type != ShaderVariableType::Float4)
-		{
-			Log::Warning("Uniform %s type mismatch.", name.c_str());
-			return;
-		}
-		Shader* shader = ShaderManager::Get(m_ShaderHandle);
-		if (!shader)
-		{
-			Log::Warning("Material shader is invalid.");
-			return;
-		}
-		m_Parameters[name] = { ShaderVariableType::Float4, f4 };
+		SetParameter(name, ShaderVariableType::Float4, f4, true);
 	}
 
 	void Material::SetUniformMat4(const std::string& name, const mat4& m)
 	{
-		if (m_Parameters.find(name) == m_Parameters.end())
-		{
-			Log::Warning("Uniform name %s not found in material.", name.c_str());
-			return;
-		}
-		if (m_Parameters[name].type != ShaderVariableType::Mat4)
-		{
-			Log::Warning("Uniform %s type mismatch.", name.c_str());
-			return;
-		}
-		Shader* shader = ShaderManager::Get(m_ShaderHandle);
-		if (!shader)
-		{
-			Log::Warning("Material shader is invalid.");
-			return;
-		}
-		m_Parameters[name] = { ShaderVariableType::Mat4, m };
+		SetParameter(name, ShaderVariableType::Mat4, m, true);
 	}
 
 	void Material::SetUniformTex2D(const std::string& name, Handle<Texture2D> texHandle)
 	{
-		if (m_Parameters.find(name) == m_Parameters.end())
-		{
-			Log::Warning("Uniform name %s not found in material.", name.c_str());
-			return;
-		}
-		if (m_Parameters[name].type != ShaderVariableType::Tex2D)
-		{
-			Log::Warning("Uniform %s type mismatch.", name.c_str());
-			return;
-		}
-		Shader* shader = ShaderManager::Get(m_ShaderHandle);
-		if (!shader)
-		{
-			Log::Warning("Material shader is invalid.");
-			return;
-		}
-		m_Parameters[name] = { ShaderVariableType::Tex2D, texHandle };
+		SetParameter(name, ShaderVariableType::Tex2D, texHandle, true);
 	}
 }

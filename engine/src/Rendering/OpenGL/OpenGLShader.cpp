@@ -105,12 +105,14 @@ namespace NXTN {
 			}
 
 			// Uniform
-			stageCode +=
-R"(
+			if (intermediate.requirements.contains(ShaderRequirementType::MVP_MATRIX)) {
+				stageCode +=
+					R"(
 uniform mat4 NXTN_MATRIX_M;
 uniform mat4 NXTN_MATRIX_VP;
 uniform mat4 NXTN_MATRIX_MVP;
 )";
+			}
 			for (const ShaderVariableDescriptor& uniform : intermediate.uniforms) {
 				stageCode +=
 					"uniform " +
@@ -135,7 +137,7 @@ uniform mat4 NXTN_MATRIX_MVP;
 			stageCode += "\n";
 			stageCode += intermediate.code;
 
-			Log::Info(stageCode);
+			//Log::Info(stageCode);
 
 			// Compile
 			GLenum openGLStage;
@@ -225,6 +227,9 @@ uniform mat4 NXTN_MATRIX_MVP;
 			{
 			case GL_INT:
 				uniforms[std::string(name)] = { ShaderVariableType::Int, location };
+				break;
+			case GL_UNSIGNED_INT:
+				uniforms[std::string(name)] = { ShaderVariableType::UInt, location };
 				break;
 			case GL_FLOAT:
 				uniforms[std::string(name)] = { ShaderVariableType::Float, location };
@@ -358,40 +363,42 @@ uniform mat4 NXTN_MATRIX_MVP;
 			return m_UniformInfo[name].location;
 		}
 
-		GLint location = glGetUniformLocation(m_RendererID, name.c_str());
-		if (location == -1)
-		{
-			Log::Warning("Uniform %s does not exist.", name.c_str());
-			return -1;
-		}
+		return -1;
 
-		GLuint index = glGetProgramResourceIndex(
-			m_RendererID, GL_UNIFORM, name.c_str()
-		);
-		if (index == GL_INVALID_INDEX)
-		{
-			Log::Warning("Cannot inspect uniform %s.", name.c_str());
-			return -1;
-		}
+		//GLint location = glGetUniformLocation(m_RendererID, name.c_str());
+		//if (location == -1)
+		//{
+		//	Log::Warning("Uniform %s does not exist.", name.c_str());
+		//	return -1;
+		//}
 
-		const GLenum property = GL_TYPE;
-		GLint glType = 0;
-		glGetProgramResourceiv(
-			m_RendererID,
-			GL_UNIFORM,
-			index,
-			1, &property,
-			1, nullptr, &glType
-		);
+		//GLuint index = glGetProgramResourceIndex(
+		//	m_RendererID, GL_UNIFORM, name.c_str()
+		//);
+		//if (index == GL_INVALID_INDEX)
+		//{
+		//	Log::Warning("Cannot inspect uniform %s.", name.c_str());
+		//	return -1;
+		//}
 
-		m_UniformInfo.emplace(
-			name,
-			OpenGLShaderUniformInfo{
-				ConvertGLShaderUniformType(static_cast<GLenum>(glType)),
-				location
-			}
-		);
+		//const GLenum property = GL_TYPE;
+		//GLint glType = 0;
+		//glGetProgramResourceiv(
+		//	m_RendererID,
+		//	GL_UNIFORM,
+		//	index,
+		//	1, &property,
+		//	1, nullptr, &glType
+		//);
 
-		return location;
+		//m_UniformInfo.emplace(
+		//	name,
+		//	OpenGLShaderUniformInfo{
+		//		ConvertGLShaderUniformType(static_cast<GLenum>(glType)),
+		//		location
+		//	}
+		//);
+
+		//return location;
 	}
 }

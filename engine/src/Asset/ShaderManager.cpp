@@ -10,11 +10,14 @@
 namespace NXTN {
 	namespace {
 		const std::regex headerPattern(
-			R"(^[ \t]*(INPUT|UNIFORM|OUTPUT|CODE)\s*\{)",
+			R"(^[ \t]*(REQUIRE|INPUT|UNIFORM|OUTPUT|CODE)\s*\{)",
 			std::regex_constants::ECMAScript | std::regex_constants::multiline
 		);
 		const std::regex variablePattern(
 			R"([ \t]*(\w+)[ \t]+([A-Za-z_]\w*)[ \t]*;[ \t\r]*)"
+		);
+		const std::regex requirementPattern(
+			R"(\s*(\w+))"
 		);
 	}
 
@@ -137,7 +140,31 @@ namespace NXTN {
 					);
 				}
 				sectionContent = sectionContent.substr(0, sectionEnd);
-				if (sectionType == "CODE") {
+				if (sectionType == "REQUIRE") {
+					for (std::sregex_iterator req_itr(
+						sectionContent.begin(),
+						sectionContent.end(),
+						requirementPattern
+					); req_itr != end; req_itr++)
+					{
+						const std::smatch& requirementMatch = *req_itr;
+						if (requirementMatch[1] == "MVP_MATRIX") {
+							intermediate.requirements.insert(ShaderRequirementType::MVP_MATRIX);
+						}
+						else if (requirementMatch[1] == "LIGHT") {
+							intermediate.requirements.insert(ShaderRequirementType::LIGHT);
+						}
+						else {
+							return std::unexpected(
+								"Unknown requirement (" +
+								requirementMatch[1].str() +
+								") in shader at " +
+								stage.filepath
+							);
+						}
+					}
+				}
+				else if (sectionType == "CODE") {
 					if (sectionContent.empty()) {
 						return std::unexpected(
 							"Empty section (" + sectionType + ") in shader at " + stage.filepath

@@ -107,7 +107,8 @@ namespace NXTN {
 		//	),
 		//	m_MaterialHandle
 		//);
-		std::expected<ModelData, ModelError> importResult = ModelLoader::Import("../asset/Model/CornellBox/CornellBox-Original.obj");
+		std::expected<ModelData, ModelError> importResult = ModelLoader::Import("../asset/Model/ShaderBall/shaderBallNoCrease/shaderBall.obj");
+		//std::expected<ModelData, ModelError> importResult = ModelLoader::Import("../asset/Model/CornellBox/CornellBox-Original.obj");
 		if (importResult) {
 			std::expected<Model, ModelError> uploadResult = ModelLoader::Upload(*importResult);
 			if (uploadResult) {

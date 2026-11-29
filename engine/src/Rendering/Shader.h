@@ -25,6 +25,11 @@ namespace NXTN {
 		ErrorType = 0, Int, UInt, Float, Float2, Float3, Float4, Mat4, Bool, Tex2D, TexCube
 	};
 
+	enum class ShaderRequirementType
+	{
+		MVP_MATRIX, LIGHT
+	};
+
 	struct ShaderVariableDescriptor
 	{
 		std::string name;
@@ -34,6 +39,7 @@ namespace NXTN {
 	struct ShaderStageIntermediateDescriptor
 	{
 		ShaderStage stage;
+		std::unordered_set<ShaderRequirementType> requirements;
 		std::vector<ShaderVariableDescriptor> inputs;
 		std::vector<ShaderVariableDescriptor> uniforms;
 		std::vector<ShaderVariableDescriptor> outputs;
