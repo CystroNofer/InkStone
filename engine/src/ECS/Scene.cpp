@@ -117,13 +117,16 @@ namespace NXTN {
 		Renderer::SetVPMatrix(mul(camera.GetPMatrix(), GetVMatrix(cameraTransform)));
 
 		std::vector<RenderItem> renderItems;
+		// Transform is qureied to filter out nonspatial entities
+		// However, it is not used, as the transformation matrix is supplied by the hierarchy
 		Each<Renderable, Transform>([&](EntityID id, Renderable& renderable, Transform&)
 			{
 				if (renderable.meshRef)
 				{
 					renderItems.emplace_back(renderable.meshRef, renderable.materialHandle, m_Hierarchy[id]->worldMatrix);
 				}
-			});
+			}
+		);
 
 		Renderer::DrawMesh(renderItems);
 	}
@@ -220,10 +223,8 @@ namespace NXTN {
 	std::vector<Entity> Scene::GetRoots() const
 	{
 		std::vector<Entity> roots;
-		const ComponentStorage<Transform>* transforms = TryGetStorage<Transform>();
-		if (!transforms) { return roots; }
 		for (size_t i = 0; i < m_Hierarchy.size(); ++i) {
-			if (m_Hierarchy[i] && !m_Hierarchy[i]->parent && transforms->Has(static_cast<EntityID>(i))) {
+			if (m_Hierarchy[i] && !m_Hierarchy[i]->parent) {
 				roots.push_back(Entity(static_cast<EntityID>(i), m_Generations[i]));
 			}
 		}

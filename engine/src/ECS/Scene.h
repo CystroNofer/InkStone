@@ -157,7 +157,7 @@ namespace NXTN {
 		// Borrowed views
 		// Avoid retaining or mutating the returned span
 		std::span<const Entity> GetChildren(Entity entity) const;
-		// Snapshot of live parentless entities with Transform, ordered by ID; handles can become stale
+		// Snapshot of live parentless entities, ordered by ID; handles can become stale
 		std::vector<Entity> GetRoots() const;
 		SceneHierarchyView GetHierarchyView() const &;
 		SceneHierarchyView GetHierarchyView() const && = delete;
