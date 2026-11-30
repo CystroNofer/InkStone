@@ -39,6 +39,7 @@ namespace NXTN {
 	struct ShaderStageIntermediateDescriptor
 	{
 		ShaderStage stage;
+		std::string sourcePath;
 		std::unordered_set<ShaderRequirementType> requirements;
 		std::vector<ShaderVariableDescriptor> inputs;
 		std::vector<ShaderVariableDescriptor> uniforms;

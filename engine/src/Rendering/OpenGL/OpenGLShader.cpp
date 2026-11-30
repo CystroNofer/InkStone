@@ -2,6 +2,11 @@
 
 #include "OpenGLShader.h"
 
+#ifdef NXTN_DUMP_GENERATED_SHADERS
+#include <filesystem>
+#include <fstream>
+#endif
+
 namespace NXTN {
 	namespace {
 		ShaderVariableType ConvertGLShaderUniformType(GLenum type)
@@ -156,6 +161,23 @@ uniform mat4 NXTN_MATRIX_MVP;
 				discardProgram();
 				return std::unexpected("Unsupported shader stage");
 			}
+
+#ifdef NXTN_DUMP_GENERATED_SHADERS
+			if (!intermediate.sourcePath.empty())
+			{
+				std::filesystem::path dumpPath(intermediate.sourcePath);
+				dumpPath.replace_filename(
+					dumpPath.stem().string() + "_generated" + dumpPath.extension().string()
+				);
+				std::ofstream dumpStream(dumpPath, std::ios::binary | std::ios::trunc);
+				dumpStream << stageCode;
+				dumpStream.flush();
+				if (!dumpStream)
+				{
+					Log::Warning("Failed to write generated shader at %s", dumpPath.string().c_str());
+				}
+			}
+#endif
 
 			unsigned int shaderHandle = glCreateShader(openGLStage);
 			if (shaderHandle == 0)

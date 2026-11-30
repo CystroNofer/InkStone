@@ -25,6 +25,11 @@
 
 #define BITMASK(x) (1 << x)
 
+// Dump generated shader
+#ifdef NXTN_DEBUG
+	#define NXTN_DUMP_GENERATED_SHADERS
+#endif // NXTN_DEBUG
+
 namespace NXTN {
 	enum class GraphicsAPI
 	{

@@ -108,6 +108,7 @@ namespace NXTN {
 			stageIntermediates.push_back(ShaderStageIntermediateDescriptor());
 			ShaderStageIntermediateDescriptor& intermediate = stageIntermediates.back();
 			intermediate.stage = stage.stage;
+			intermediate.sourcePath = stage.filepath;
 
 			std::sregex_iterator end{};
 			for (std::sregex_iterator section_itr(
