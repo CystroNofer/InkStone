@@ -22,6 +22,16 @@ namespace NXTN {
 		s_Renderer.reset();
 	}
 
+	void Renderer::SetCameraPosition(const vec3& position)
+	{
+		if (!s_Renderer)
+		{
+			Log::Warning("Renderer not initialized");
+			return;
+		}
+		s_Renderer->SetCameraPositionImpl(position);
+	}
+
 	void Renderer::SetVPMatrix(const mat4& vpMatrix)
 	{
 		if (!s_Renderer)
@@ -32,14 +42,17 @@ namespace NXTN {
 		s_Renderer->SetVPMatrixImpl(vpMatrix);
 	}
 
-	void Renderer::DrawMesh(std::vector<RenderItem>& renderItems)
+	void Renderer::DrawMesh(
+		std::vector<RenderItem>& renderItems,
+		std::vector<PointLightSourceData>& pointLights
+	)
 	{
 		if (!s_Renderer)
 		{
 			Log::Warning("Renderer not initialized");
 			return;
 		}
-		s_Renderer->DrawMeshImpl(renderItems);
+		s_Renderer->DrawMeshImpl(renderItems, pointLights);
 	}
 
 	void Renderer::ResizeViewport(int width, int height)

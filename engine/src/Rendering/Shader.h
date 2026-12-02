@@ -27,7 +27,7 @@ namespace NXTN {
 
 	enum class ShaderRequirementType
 	{
-		MVP_MATRIX, LIGHT
+		MVP_MATRIX, CAMERA_POSITION, LIGHT
 	};
 
 	struct ShaderVariableDescriptor
@@ -66,6 +66,7 @@ namespace NXTN {
 		virtual void SetUniformTex2D(const std::string& name, unsigned int slot) = 0;
 
 		virtual std::vector<ShaderVariableDescriptor> GetUniformList() const = 0;
+		virtual std::unordered_set<ShaderRequirementType> GetRequirements() const = 0;
 	};
 }
 

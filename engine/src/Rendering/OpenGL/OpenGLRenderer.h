@@ -12,8 +12,12 @@ namespace NXTN {
 		OpenGLRenderer();
 		virtual ~OpenGLRenderer() {}
 
+		virtual void SetCameraPositionImpl(const vec3& position) override;
 		virtual void SetVPMatrixImpl(const mat4& vpMatrix) override;
-		virtual void DrawMeshImpl(std::vector<RenderItem>& renderItems) override;
+		virtual void DrawMeshImpl(
+			std::vector<RenderItem>& renderItems,
+			std::vector<PointLightSourceData>& pointLights
+		) override;
 
 		virtual void ResizeViewportImpl(int width, int height) override;
 
@@ -22,6 +26,7 @@ namespace NXTN {
 
 	private:
 		mat4 m_VPMatrix;
+		vec3 m_CameraPosition;
 	};
 }
 

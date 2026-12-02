@@ -11,6 +11,7 @@ namespace NXTN {
 	{
 		ShaderVariableType type;
 		GLint location;
+		bool injected;
 	};
 
 	class OpenGLShader : public Shader
@@ -35,14 +36,20 @@ namespace NXTN {
 		virtual void SetUniformTex2D(const std::string& name, unsigned int slot) override;
 
 		virtual inline std::vector<ShaderVariableDescriptor> GetUniformList() const override;
+		virtual inline std::unordered_set<ShaderRequirementType> GetRequirements() const override;
 
 	private:
-		OpenGLShader(unsigned int id, std::unordered_map<std::string, OpenGLShaderUniformInfo>&& uniforms);
+		OpenGLShader(
+			unsigned int id,
+			std::unordered_map<std::string, OpenGLShaderUniformInfo>&& uniforms,
+			std::unordered_set<ShaderRequirementType>&& requirements
+		);
 
 		GLint GetUniformPosition(const std::string& name);
 
 		unsigned int m_RendererID = 0;
 		std::unordered_map<std::string, OpenGLShaderUniformInfo> m_UniformInfo;
+		std::unordered_set<ShaderRequirementType> m_Requirements;
 	};
 }
 

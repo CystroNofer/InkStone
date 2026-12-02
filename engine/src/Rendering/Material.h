@@ -47,6 +47,8 @@ namespace NXTN {
 		bool TrySetUniformMat4(const std::string& name, const mat4& m);
 		bool TrySetUniformTex2D(const std::string& name, Handle<Texture2D> texHandle);
 
+		Handle<Shader> GetShaderHandle() const { return m_ShaderHandle; }
+
 	private:
 		bool SetParameter(const std::string& name, ShaderVariableType type, MaterialParamVal value, bool reportFailure);
 

@@ -26,8 +26,12 @@
 #include "ECS/Scene.h"
 
 #include "Gameplay/Component/Camera.h"
+#include "Gameplay/Component/NameTag.h"
 #include "Gameplay/Component/Renderable.h"
 #include "Gameplay/Component/Transform.h"
+
+#include "Gameplay/Component/Light.h"
+#include "Gameplay/Component/PointLight.h"
 
 #include "Input/Input.h"
 

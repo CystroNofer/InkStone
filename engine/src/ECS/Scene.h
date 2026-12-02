@@ -57,7 +57,6 @@ namespace NXTN {
 		virtual ~IComponentStorage() {}
 		virtual size_t Size() const noexcept = 0;
 		virtual bool Has(EntityID id) const = 0;
-		virtual void Add(EntityID id) = 0;
 		virtual void Remove(EntityID id) = 0;
 		virtual const std::vector<uint32_t>& Keys() const = 0;
 	};
@@ -80,10 +79,6 @@ namespace NXTN {
 
 		const C& Get(EntityID id) const {
 			return m_Set.Get(id);
-		}
-
-		virtual void Add(EntityID id) override {
-			m_Set.Add(id);
 		}
 
 		template <typename... Args>
@@ -188,7 +183,7 @@ namespace NXTN {
 		}
 
 		template <typename C>
-			requires (IsComponent<C>)
+			requires (IsComponent<C> && std::default_initializable<C>)
 		bool AddComponent(Entity e) {
 			if (m_IterationDepth != 0) { return false; }
 			if (!IsAlive(e)) {
@@ -209,7 +204,7 @@ namespace NXTN {
 				Log::Warning("Duplicate component of type %s on entity %u\n", typeid(C).name(), e.GetID());
 				return false;
 			}
-			storage->Add(e.GetID());
+			storage->Emplace(e.GetID());
 			return true;
 		}
 

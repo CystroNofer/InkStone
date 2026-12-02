@@ -121,12 +121,12 @@ namespace NXTN {
 				Log::Warning("Uniform %s type mismatch.", name.c_str());
 			return false;
 		}
-		if (ShaderManager::Get(m_ShaderHandle) == nullptr)
-		{
-			if (reportFailure)
-				Log::Warning("Material shader is invalid.");
-			return false;
-		}
+		//if (ShaderManager::Get(m_ShaderHandle) == nullptr)
+		//{
+		//	if (reportFailure)
+		//		Log::Warning("Material shader is invalid.");
+		//	return false;
+		//}
 		entry->second.value = std::move(value);
 		return true;
 	}

@@ -2,6 +2,9 @@
 
 #include "OpenGLShader.h"
 
+#include <string_view>
+#include <unordered_set>
+
 #ifdef NXTN_DUMP_GENERATED_SHADERS
 #include <filesystem>
 #include <fstream>
@@ -9,6 +12,17 @@
 
 namespace NXTN {
 	namespace {
+		const std::unordered_set<std::string_view> injectedUniformNames = {
+			"NXTN_MATRIX_M",
+			"NXTN_MATRIX_VP",
+			"NXTN_MATRIX_MVP",
+			"NXTN_CAM_POS_WS",
+			"NXTN_POINTLIGHT.positionWS",
+			"NXTN_POINTLIGHT.intensity"
+			"NXTN_POINTLIGHT.color",
+			"NXTN_POINTLIGHT.range",
+		};
+
 		ShaderVariableType ConvertGLShaderUniformType(GLenum type)
 		{
 			switch (type)
@@ -70,6 +84,7 @@ namespace NXTN {
 			};
 		std::vector<ShaderStage> compiledStages;
 
+		std::unordered_set<ShaderRequirementType> requirements;
 		for (const ShaderStageIntermediateDescriptor& intermediate : stageIntermediates) {
 			if (std::find(
 				compiledStages.begin(),
@@ -116,6 +131,25 @@ namespace NXTN {
 uniform mat4 NXTN_MATRIX_M;
 uniform mat4 NXTN_MATRIX_VP;
 uniform mat4 NXTN_MATRIX_MVP;
+)";
+			}
+			if (intermediate.requirements.contains(ShaderRequirementType::CAMERA_POSITION)) {
+				stageCode +=
+					R"(
+uniform vec3 NXTN_CAM_POS_WS;
+)";
+			}
+			if (intermediate.requirements.contains(ShaderRequirementType::LIGHT)) {
+				stageCode +=
+					R"(
+struct NXTN_TYPE_POINTLIGHT {
+    vec3 positionWS;
+    float intensity;
+    vec3 color;
+    float range;
+};
+
+uniform NXTN_TYPE_POINTLIGHT NXTN_POINTLIGHT;
 )";
 			}
 			for (const ShaderVariableDescriptor& uniform : intermediate.uniforms) {
@@ -208,6 +242,10 @@ uniform mat4 NXTN_MATRIX_MVP;
 			glAttachShader(program, shaderHandle);
 			compiledShaders.push_back(shaderHandle);
 			compiledStages.push_back(intermediate.stage);
+
+			for (ShaderRequirementType requirement : intermediate.requirements) {
+				requirements.insert(requirement);
+			}
 		}
 
 		glLinkProgram(program);
@@ -244,53 +282,28 @@ uniform mat4 NXTN_MATRIX_MVP;
 		{
 			glGetActiveUniform(program, (GLuint)i, 64, &length, &size, &type, name);
 			GLint location = glGetUniformLocation(program, name);
-
-			switch (type)
+			ShaderVariableType uniformType = ConvertGLShaderUniformType(type);
+			if (uniformType == ShaderVariableType::ErrorType)
 			{
-			case GL_INT:
-				uniforms[std::string(name)] = { ShaderVariableType::Int, location };
-				break;
-			case GL_UNSIGNED_INT:
-				uniforms[std::string(name)] = { ShaderVariableType::UInt, location };
-				break;
-			case GL_FLOAT:
-				uniforms[std::string(name)] = { ShaderVariableType::Float, location };
-				break;
-			case GL_FLOAT_VEC2:
-				uniforms[std::string(name)] = { ShaderVariableType::Float2, location };
-				break;
-			case GL_FLOAT_VEC3:
-				uniforms[std::string(name)] = { ShaderVariableType::Float3, location };
-				break;
-			case GL_FLOAT_VEC4:
-				uniforms[std::string(name)] = { ShaderVariableType::Float4, location };
-				break;
-			case GL_FLOAT_MAT4:
-				uniforms[std::string(name)] = { ShaderVariableType::Mat4, location };
-				break;
-			case GL_BOOL:
-				uniforms[std::string(name)] = { ShaderVariableType::Bool, location };
-				break;
-			case GL_SAMPLER_2D:
-				uniforms[std::string(name)] = { ShaderVariableType::Tex2D, location };
-				break;
-			case GL_SAMPLER_CUBE:
-				uniforms[std::string(name)] = { ShaderVariableType::TexCube, location };
-				break;
-			default:
 				Log::Warning("Active uniform of unknown type: %s", name);
-				break;
+				continue;
 			}
+			uniforms[std::string(name)] = {
+				uniformType,
+				location,
+				injectedUniformNames.contains(std::string_view(name))
+			};
 		}
 
-		return new OpenGLShader(program, std::move(uniforms));
+		return new OpenGLShader(program, std::move(uniforms), std::move(requirements));
 	}
 
 	OpenGLShader::OpenGLShader(
 		unsigned int id,
-		std::unordered_map<std::string, OpenGLShaderUniformInfo>&& uniforms
+		std::unordered_map<std::string, OpenGLShaderUniformInfo>&& uniforms,
+		std::unordered_set<ShaderRequirementType>&& requirements
 	)
-		: m_RendererID(id), m_UniformInfo(std::move(uniforms))
+		: m_RendererID(id), m_UniformInfo(std::move(uniforms)), m_Requirements(std::move(requirements))
 	{
 	}
 
@@ -364,18 +377,21 @@ uniform mat4 NXTN_MATRIX_MVP;
 
 	std::vector<ShaderVariableDescriptor> OpenGLShader::GetUniformList() const
 	{
-		return std::ranges::to<std::vector>(
-			std::views::transform(
-				m_UniformInfo,
-				[](const std::pair<const std::string, OpenGLShaderUniformInfo>& entry)
-				{
-					return ShaderVariableDescriptor{
-						.name = entry.first,
-						.type = entry.second.type
-					};
-				}
-			)
-		);
+		std::vector<ShaderVariableDescriptor> uniforms;
+		uniforms.reserve(m_UniformInfo.size());
+		for (const std::pair<const std::string, OpenGLShaderUniformInfo>& entry : m_UniformInfo)
+		{
+			if (!entry.second.injected)
+			{
+				uniforms.push_back({ entry.first, entry.second.type });
+			}
+		}
+		return uniforms;
+	}
+
+	std::unordered_set<ShaderRequirementType> OpenGLShader::GetRequirements() const
+	{
+		return m_Requirements;
 	}
 
 	GLint OpenGLShader::GetUniformPosition(const std::string& name)

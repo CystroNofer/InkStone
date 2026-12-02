@@ -10,9 +10,19 @@
 
 namespace NXTN {
 	struct RenderItem {
-		std::shared_ptr<Mesh> meshRef;
-		Handle<Material> materialHandle;
 		mat4 mMatrix;
+		std::shared_ptr<Mesh> meshPtr;
+		Handle<Material> materialHandle;
+	};
+
+	struct LightSourceData {
+		vec3 positionWS;
+		float intensity;
+		vec3 color;
+	};
+
+	struct PointLightSourceData : public LightSourceData {
+		float range;
 	};
 
 	class Renderer
@@ -21,8 +31,12 @@ namespace NXTN {
 		virtual ~Renderer() {}
 
 		// Static
+		static void SetCameraPosition(const vec3& position);
 		static void SetVPMatrix(const mat4& vpMatrix);
-		static void DrawMesh(std::vector<RenderItem>& renderItems);
+		static void DrawMesh(
+			std::vector<RenderItem>& renderItems,
+			std::vector<PointLightSourceData>& pointLights
+		);
 
 		static void ResizeViewport(int width, int height);
 
@@ -34,8 +48,12 @@ namespace NXTN {
 
 	protected:
 		// Virtual
+		virtual void SetCameraPositionImpl(const vec3& position) = 0;
 		virtual void SetVPMatrixImpl(const mat4& vpMatrix) = 0;
-		virtual void DrawMeshImpl(std::vector<RenderItem>& renderItems) = 0;
+		virtual void DrawMeshImpl(
+			std::vector<RenderItem>& renderItems,
+			std::vector<PointLightSourceData>& pointLights
+		) = 0;
 
 		virtual void ResizeViewportImpl(int width, int height) = 0;
 

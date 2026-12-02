@@ -82,8 +82,8 @@ namespace NXTN {
 			{
 				//{ ShaderStage::Vertex, "../asset/Shader/Texture.vert" },
 				//{ ShaderStage::Fragment, "../asset/Shader/Texture.frag" }
-				{ ShaderStage::Vertex, "../asset/Shader/TestSyntax.vert" },
-				{ ShaderStage::Fragment, "../asset/Shader/TestSyntax.frag" }
+				{ ShaderStage::Vertex, "../asset/Shader/Lit.vert" },
+				{ ShaderStage::Fragment, "../asset/Shader/Lit.frag" }
 			}
 		);
 		if (shaderLoadResult) {
@@ -123,6 +123,12 @@ namespace NXTN {
 		{
 			Log::Warning("%s", importResult.error().message.c_str());
 		}
+		Entity pointLight = m_Scene->NewEntity<Transform>("Test Point Light");
+		m_Scene->TryGetComponent<Transform>(pointLight)->position = vec3(0.0f, 5.0f, 0.0f);
+		m_Scene->AddComponent<PointLight>(
+			pointLight,
+			1.0f, vec3(1.0f, 1.0f, 1.0f), 10.0f
+		);
 	}
 
 	Application::~Application()
@@ -207,8 +213,6 @@ namespace NXTN {
 
 						// ImGui records this image now and samples it later in UI::EndFrame().
 						ImGui::Image((ImTextureID)m_FrameBuffer->GetColorAttachment(), viewportSize, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
-
-
 
 						// ====================== Camera ======================
 						const ImGuiIO& io = ImGui::GetIO();

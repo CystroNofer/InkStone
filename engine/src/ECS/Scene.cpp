@@ -9,6 +9,7 @@
 #include "Gameplay/Component/Camera.h"
 #include "Gameplay/Component/Renderable.h"
 #include "Gameplay/Component/Transform.h"
+#include "Gameplay/Component/PointLight.h"
 #include "Rendering/Renderer.h"
 
 #include <algorithm>
@@ -40,7 +41,7 @@ namespace NXTN {
 		return m_Scene;
 	}
 
-	SceneHierarchyView Scene::GetHierarchyView() const &
+	SceneHierarchyView Scene::GetHierarchyView() const&
 	{
 		return SceneHierarchyView(*this);
 	}
@@ -114,21 +115,41 @@ namespace NXTN {
 	void Scene::Render(Camera& camera, const Transform& cameraTransform)
 	{
 		UpdateWorldTransforms();
+		Renderer::SetCameraPosition(cameraTransform.position);
 		Renderer::SetVPMatrix(mul(camera.GetPMatrix(), GetVMatrix(cameraTransform)));
 
-		std::vector<RenderItem> renderItems;
 		// Transform is qureied to filter out nonspatial entities
 		// However, it is not used, as the transformation matrix is supplied by the hierarchy
+		std::vector<RenderItem> renderItems;
 		Each<Renderable, Transform>([&](EntityID id, Renderable& renderable, Transform&)
 			{
 				if (renderable.meshRef)
 				{
-					renderItems.emplace_back(renderable.meshRef, renderable.materialHandle, m_Hierarchy[id]->worldMatrix);
+					renderItems.emplace_back(m_Hierarchy[id]->worldMatrix, renderable.meshRef, renderable.materialHandle);
 				}
 			}
 		);
+		// Light source
+		// Point light
+		std::vector<PointLightSourceData> pointLights;
+		Each<PointLight, Transform>([&](EntityID id, PointLight& pointLight, Transform&)
+			{
+				pointLights.emplace_back(
+					PointLightSourceData{
+						vec3 {
+							m_Hierarchy[id]->worldMatrix[0][3],
+							m_Hierarchy[id]->worldMatrix[1][3],
+							m_Hierarchy[id]->worldMatrix[2][3],
+						},
+						pointLight.intensity,
+						pointLight.color,
+						pointLight.range
+					}
+				);
+			}
+		);
 
-		Renderer::DrawMesh(renderItems);
+		Renderer::DrawMesh(renderItems, pointLights);
 	}
 
 	mat4 Scene::GetVMatrix(const Transform& cameraTransform)

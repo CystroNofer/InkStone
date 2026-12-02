@@ -152,6 +152,9 @@ namespace NXTN {
 						if (requirementMatch[1] == "MVP_MATRIX") {
 							intermediate.requirements.insert(ShaderRequirementType::MVP_MATRIX);
 						}
+						else if (requirementMatch[1] == "CAMERA_POSITION") {
+							intermediate.requirements.insert(ShaderRequirementType::CAMERA_POSITION);
+						}
 						else if (requirementMatch[1] == "LIGHT") {
 							intermediate.requirements.insert(ShaderRequirementType::LIGHT);
 						}

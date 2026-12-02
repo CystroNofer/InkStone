@@ -14,6 +14,11 @@ namespace NXTN {
 		glDepthFunc(GL_LESS);
 	}
 
+	void OpenGLRenderer::SetCameraPositionImpl(const vec3& position)
+	{
+		m_CameraPosition = position;
+	}
+
 	void OpenGLRenderer::SetVPMatrixImpl(const mat4& vpMatrix)
 	{
 		// NDC correction from [0, 1] to [-1, 1]
@@ -27,32 +32,62 @@ namespace NXTN {
 		m_VPMatrix = mul(ndcCorrection, vpMatrix);
 	}
 
-	void OpenGLRenderer::DrawMeshImpl(std::vector<RenderItem>& renderItems)
+	void OpenGLRenderer::DrawMeshImpl(
+		std::vector<RenderItem>& renderItems,
+		std::vector<PointLightSourceData>& pointLights
+	)
 	{
 		// TODO: Sort with other criterias
+		// Sort by material handle to reduce state changes
 		std::ranges::sort(
 			renderItems,
 			[](const RenderItem& left, const RenderItem& right)
 			{
-				return std::tie(left.materialHandle.id, left.materialHandle.gen)
-					< std::tie(right.materialHandle.id, right.materialHandle.gen);
+				return left.materialHandle.id < right.materialHandle.id;
 			}
 		);
 
 		for (const RenderItem& item : renderItems)
 		{
+			if (!item.meshPtr) {
+				continue;
+			}
 			Material* material = MaterialManager::Get(item.materialHandle);
-			if (!item.meshRef || !material) { continue; }
-			// Material setters update cached values; Bind uploads them for this draw.
-			material->TrySetUniformMat4("NXTN_MATRIX_M", item.mMatrix);
-			material->TrySetUniformMat4("NXTN_MATRIX_VP", m_VPMatrix);
-			material->TrySetUniformMat4("NXTN_MATRIX_MVP", mul(m_VPMatrix, item.mMatrix));
+			if (!material) {
+				Log::Warning("Invalid material handle (id %u)", item.materialHandle.id);
+				continue;
+			}
+			Shader* shader = ShaderManager::Get(material->GetShaderHandle());
+			if (shader == nullptr)
+			{
+				Log::Warning("Invalid shader handle (Material id %u)", item.materialHandle.id);
+				continue;
+			}
+			std::unordered_set<ShaderRequirementType> requirements = shader->GetRequirements();
 			material->Bind();
-			item.meshRef->Bind();
+			if (requirements.contains(ShaderRequirementType::MVP_MATRIX)) {
+				shader->SetUniformMat4("NXTN_MATRIX_M", item.mMatrix);
+				shader->SetUniformMat4("NXTN_MATRIX_VP", m_VPMatrix);
+				shader->SetUniformMat4("NXTN_MATRIX_MVP", mul(m_VPMatrix, item.mMatrix));
+			}
+			if (requirements.contains(ShaderRequirementType::LIGHT))
+			{
+				if (pointLights.empty()) {
+					shader->SetUniformFloat("NXTN_POINTLIGHT.intensity", 0.0f);
+				}
+				else {
+					const PointLightSourceData& light = pointLights.front();
+					shader->SetUniformFloat3("NXTN_POINTLIGHT.positionWS", light.positionWS);
+					shader->SetUniformFloat("NXTN_POINTLIGHT.range", light.range);
+					shader->SetUniformFloat3("NXTN_POINTLIGHT.color", light.color);
+					shader->SetUniformFloat("NXTN_POINTLIGHT.intensity", light.intensity);
+				}
+			}
+			item.meshPtr->Bind();
 
-			glDrawElements(GL_TRIANGLES, item.meshRef->GetIndexBuffer().GetCount(), GL_UNSIGNED_INT, nullptr);
+			glDrawElements(GL_TRIANGLES, item.meshPtr->GetIndexBuffer().GetCount(), GL_UNSIGNED_INT, nullptr);
 
-			item.meshRef->Unbind();
+			item.meshPtr->Unbind();
 		}
 	}
 
